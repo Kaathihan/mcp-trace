@@ -1,6 +1,15 @@
 # mcp-trace
 
+[![CI](https://github.com/Kaathihan/mcp-trace/actions/workflows/ci.yml/badge.svg)](https://github.com/Kaathihan/mcp-trace/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Kaathihan/mcp-trace/actions/workflows/codeql.yml/badge.svg)](https://github.com/Kaathihan/mcp-trace/actions/workflows/codeql.yml)
+
 **Local-first "Wireshark for AI Agents & MCP"** — a zero-dependency stdio JSON-RPC 2.0 proxy, token/latency profiler, SQLite trace store, and deterministic step replay debugger for Model Context Protocol (MCP) servers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">
+  <img alt="mcp-trace waterfall preview" src="assets/hero-dark.svg" width="880">
+</picture>
 
 ## Features
 
@@ -84,6 +93,23 @@ mcp-trace replay --db traces.db --session <session_id> --step 1 --override-param
 ```
 
 `mcp-trace replay` exits with `0` if all replayed responses match the recorded responses, or `1` if any diff is detected.
+
+## Field Use Cases
+
+### 1. Profiling Token Bloat & Slow Tool Calls in an Agent Workflow
+- **Scenario**: An AI coding agent feels sluggish and burns through context window tokens across multi-step MCP server calls.
+- **Command**: `mcp-trace proxy --db traces.db -- python my_mcp_server.py` followed by `mcp-trace inspect --db traces.db`
+- **Outcome**: Renders a per-step latency waterfall (`ms`) and estimated token footprint (`~4 bytes/token`) so you can pinpoint the exact `tools/call` or `resources/read` bottleneck.
+
+### 2. Reproducing & Debugging Intermittent `isError` Tool Failures
+- **Scenario**: A production agent session failed at step 4 of an MCP tool chain, and you need to test a fix without re-running the entire LLM conversation.
+- **Command**: `mcp-trace replay --db traces.db --session <session_id> --step 4 --override-params '{"dry_run":true}' -- python my_mcp_server.py`
+- **Outcome**: Replays the exact recorded JSON-RPC payload against your updated MCP server and prints a unified JSON diff against the original response.
+
+### 3. CI Regression Gate & Shareable Incident Postmortems
+- **Scenario**: A team wants to verify an MCP server refactor returns identical tool outputs and attach a readable trace to a GitHub issue.
+- **Command**: `mcp-trace inspect --db traces.db --session <session_id> --md trace.md` and `mcp-trace replay --db traces.db --session <session_id> -- python my_mcp_server.py`
+- **Outcome**: Exports a Markdown report with a Mermaid sequence diagram (`trace.md`) and exits `0` only if every replayed tool response matches the recorded baseline.
 
 ## Development & Testing
 
