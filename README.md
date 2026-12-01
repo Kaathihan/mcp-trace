@@ -1,0 +1,92 @@
+# mcp-trace
+
+**Local-first "Wireshark for AI Agents & MCP"** — a zero-dependency stdio JSON-RPC 2.0 proxy, token/latency profiler, SQLite trace store, and deterministic step replay debugger for Model Context Protocol (MCP) servers.
+
+## Features
+
+- **Transparent Stdio Proxy (`mcp-trace proxy`)**: Wraps any stdio MCP server without altering its protocol stream, pairing JSON-RPC `id` requests with responses in real time.
+- **Token & Latency Profiling**: Measures per-call latency (`ms`), request/response byte sizes, and estimated token footprint (`~4 bytes/token`).
+- **Local SQLite Trace Store**: Persists `sessions` and `events` (`tools/call`, `resources/read`, and any JSON-RPC or `isError` failures) in a local WAL-mode SQLite database.
+- **Waterfall Inspector & Markdown Export (`mcp-trace inspect`)**: Renders a terminal latency waterfall with step IDs and error details, or exports a shareable Markdown report with a Mermaid sequence diagram.
+- **Deterministic Step Replay (`mcp-trace replay`)**: Replays recorded `tools/call` steps against a target MCP server (with optional `--step` and `--override-params`) and prints a unified JSON diff against the recorded response.
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant Client as MCP Client (IDE / Agent)
+    participant Proxy as mcp-trace proxy
+    participant DB as SQLite (traces.db)
+    participant Server as Target MCP Server
+
+    Client->>Proxy: JSON-RPC request (stdin, id=1)
+    Proxy->>Server: Forward request (stdin, id=1)
+    Note over Proxy: Start perf_counter & record offset
+    Server-->>Proxy: JSON-RPC response (stdout, id=1)
+    Proxy-->>Client: Forward response (stdout, id=1)
+    Proxy->>DB: Log tools/call / resources/read / error<br/>(latency_ms, bytes, ~tokens)
+```
+
+## Installation
+
+Requires Python 3.11+. Zero runtime dependencies.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+## Usage
+
+### 1. Proxy an MCP Server
+
+Wrap your MCP server command with `mcp-trace proxy`:
+
+```bash
+mcp-trace proxy --db traces.db -- python my_mcp_server.py
+```
+
+Every `tools/call`, `resources/read`, and error is logged to `traces.db` while stdin/stdout traffic flows transparently.
+
+### 2. Inspect a Trace Waterfall
+
+View the latest session waterfall in your terminal:
+
+```bash
+mcp-trace inspect --db traces.db
+```
+
+Inspect a specific session or export a shareable Markdown report:
+
+```bash
+mcp-trace inspect --db traces.db --session <session_id> --md trace.md
+```
+
+List all recorded sessions:
+
+```bash
+mcp-trace inspect --db traces.db --list-sessions
+```
+
+### 3. Deterministically Replay & Diff Tool Calls
+
+Replay all `tools/call` steps from a session against a target MCP server:
+
+```bash
+mcp-trace replay --db traces.db --session <session_id> -- python my_mcp_server.py
+```
+
+Replay a single step with overridden tool arguments:
+
+```bash
+mcp-trace replay --db traces.db --session <session_id> --step 1 --override-params '{"key":"val"}' -- python my_mcp_server.py
+```
+
+`mcp-trace replay` exits with `0` if all replayed responses match the recorded responses, or `1` if any diff is detected.
+
+## Development & Testing
+
+```bash
+.venv/bin/pytest -v
+```
