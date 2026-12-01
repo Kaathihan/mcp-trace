@@ -111,6 +111,18 @@ mcp-trace replay --db traces.db --session <session_id> --step 1 --override-param
 - **Command**: `mcp-trace inspect --db traces.db --session <session_id> --md trace.md` and `mcp-trace replay --db traces.db --session <session_id> -- python my_mcp_server.py`
 - **Outcome**: Exports a Markdown report with a Mermaid sequence diagram (`trace.md`) and exits `0` only if every replayed tool response matches the recorded baseline.
 
+## Runnable Examples
+
+Self-contained demo scripts and sample outputs are available in [`examples/`](examples/):
+
+- [`examples/demo.sh`](examples/demo.sh) — macOS/Linux bash script that proxies sample JSON-RPC calls to `tests/dummy_mcp_server.py` and exports a trace report in a temporary directory.
+- [`examples/demo.ps1`](examples/demo.ps1) — Windows PowerShell equivalent.
+- [`examples/sample-trace-report.md`](examples/sample-trace-report.md) — Sample MCP trace waterfall & Mermaid sequence diagram report.
+
+```bash
+./examples/demo.sh
+```
+
 ## Development & Testing
 
 ```bash
