@@ -90,3 +90,7 @@ mcp-trace replay --db traces.db --session <session_id> --step 1 --override-param
 ```bash
 .venv/bin/pytest -v
 ```
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the threat model, security controls, known limits, and private vulnerability reporting.
